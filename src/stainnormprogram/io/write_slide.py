@@ -1,3 +1,5 @@
+import stainnormprogram
+
 import os
 from collections.abc import Callable
 from typing import Any
@@ -8,7 +10,7 @@ import zarr
 import pyvips
 import imagecodecs
 
-SNP_DESCRIPTION = "Stain normalized using StainNormProgram."
+SNP_DESCRIPTION = f"Stain normalized using StainNormProgram v{stainnormprogram.__version__}."
 
 class TiledWriter:
 

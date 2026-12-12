@@ -1,3 +1,5 @@
+import stainnormprogram
+
 from stainnormprogram.slide import SlideImage
 
 from stainnormprogram.norm.subset import Subset
@@ -170,6 +172,7 @@ class MacenkoPipeline(Pipeline):
                 output_dict[key] = value.tolist()
             else:
                 output_dict[key] = value
+        output_dict["StainNormProgram version"] = stainnormprogram.__version__
             
         with open(output_path, "w") as file:
             json.dump(output_dict, file, indent=4)

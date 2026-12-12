@@ -1,3 +1,5 @@
+import stainnormprogram
+
 from stainnormprogram.slide import SlideImage, SlideImageCollection, is_valid_extension
 
 from stainnormprogram.assessment.color import ColorSample, ColorDistribution, ColorComparison, ColorHistogramEdges
@@ -128,6 +130,7 @@ class Subset:
                     "group": group,
                     "version": version,
                     "original_version": original_version,
+                    "StainNormProgram version": stainnormprogram.__version__,
                 }, file)
 
         self.group = group
