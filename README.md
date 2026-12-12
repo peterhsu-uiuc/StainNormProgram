@@ -32,7 +32,7 @@ Stain normalized images outputted by this program can be opened using [Aperio Im
     title = {StainNormProgram},
     year = {2026},
     publisher = {GitHub},
-    version = {1.0.0},
+    version = {1.0.1},
     url = {https://github.com/peterhsu-uiuc/StainNormProgram"}
 }
 ```
