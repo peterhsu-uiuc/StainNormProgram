@@ -39,9 +39,9 @@ class StructurePreservation:
         self.accept_perc = accept_perc
 
         # Tile size
-        if reference is not None:
+        if not isinstance(reference, str) and reference is not None:
             self.reference.set_tile_size(tile_size)
-        if query is not None:
+        if not isinstance(query, str) and query is not None:
             self.query.set_tile_size(tile_size)
         
         self.num_pixels = 0
@@ -94,6 +94,11 @@ class StructurePreservation:
             json_data = json.load(file)
 
         sp = cls(json_data["reference"], json_data["query"], json_data["tile_size"], json_data["background_method"], json_data["accept_perc"], json_data["max_pixels"])
+
+        sp.num_pixels = json_data["num_pixels"]
+        sp.num_tiles = json_data["num_tiles"]
+        sp.diff_mean = json_data["diff_mean"]
+        sp.diff_std = json_data["diff_std"]
         
         structure_input_path = os.path.join(input_dir, "structure_preservation_diffs.npz")
         with np.load(structure_input_path, allow_pickle=False) as data:

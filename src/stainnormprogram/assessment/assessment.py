@@ -70,6 +70,7 @@ class ReferenceSet:
                 return Exception(f"{stat_type} is not a valid statistic that can be retrieved.")
         except:
             return None
+            # raise
 
     def save_stat(self, stat: Any):
         """Save the statistic to disk.
@@ -256,6 +257,7 @@ class Subset:
             * ColorDistribution
             * ColorComparison
             * BackgroundEstimation
+            * BackgroundComparison
             * Contrast
             * ContrastChange
             * Gamut
@@ -288,6 +290,8 @@ class Subset:
                 return ColorComparison.load(image_stat_dir)
             elif stat_type == "BackgroundEstimation":
                 return BackgroundEstimation.load(image_stat_dir)
+            elif stat_type == "BackgroundComparison":
+                return BackgroundComparison.load(image_stat_dir)
             elif stat_type == "Contrast":
                 return Contrast.load(image_stat_dir)
             elif stat_type == "ContrastChange":
@@ -303,12 +307,14 @@ class Subset:
             elif stat_type == "PaletteEvaluation":
                 return PaletteEvaluation.load(image_stat_dir, **kwargs)
             elif stat_type == "PaletteComparison":
-                return PaletteComparison.load(image_stat_dir)
+                pe_query = PaletteEvaluation.load(image_stat_dir, **kwargs)
+                return PaletteComparison.load(image_stat_dir, pe_query)
             else:
                 return ValueError(f"{stat_type} is not a valid statistic.")
         except ValueError as ve:
             raise
         except Exception:
+            # raise
             return None
 
     def save_stat(self, stat: Any, identifier: str):
@@ -370,6 +376,9 @@ class Assessment:
                     path2 = os.path.join(path, f2)
                     if os.path.isdir(path2) and f2.startswith("version_"):
                         self.image_sets.append(Subset.load(self.assessment_dir, path2))
+            elif f.startswith("version_"):
+                if os.path.exists(os.path.join(path, "subset.json")):
+                    self.image_sets.append(Subset.load(self.assessment_dir, path))
             elif f == "reference":
                 self.reference = ReferenceSet(self.assessment_dir)
                 self.reference_is_set = True
@@ -454,7 +463,7 @@ class Assessment:
     def write_to_csv(self):
         """Write assessment metrics to a CSV file.
         """
-        csv_path = os.path.join(self.output_dir, "results.csv")
+        csv_path = os.path.join(self.assessment_dir, "results.csv")
         with open(csv_path, mode="w", newline='', encoding="utf-8") as file:
             writer = csv.writer(file)
 
@@ -468,37 +477,38 @@ class Assessment:
 
                     row = [identifier, is_reference, group, version]
 
-                    cc = image_set.get_stat("ColorComparison")
+                    cc = image_set.get_stat(identifier, "ColorComparison")
                     if cc is not None:
                         row.extend([cc.get_val("h"), cc.get_val("s"), cc.get_val("v"), cc.get_val("rgb"), cc.get_val("oklab")])
                     else:
                         row.extend([None] * 5)
 
-                    pc = image_set.get_stat("PaletteComparison")
+                    p = image_set.get_stat(identifier, "Palette")
+                    pc = image_set.get_stat(identifier, "PaletteComparison", palette=p)
                     if pc is not None:
                         row.extend([pc.get_val("compare"), pc.get_val("Hdiv"), pc.get_val("Ediv"), pc.get_val("HEsep")])
                     else:
                         row.extend([None] * 4)
 
-                    bc = image_set.get_stat("BackgroundComparison")
+                    bc = image_set.get_stat(identifier, "BackgroundComparison")
                     if bc is not None:
                         row.extend([bc.get_val()])
                     else:
                         row.extend([None])
 
-                    gc = image_set.get_stat("GamutComparison")
+                    gc = image_set.get_stat(identifier, "GamutComparison")
                     if gc is not None:
                         row.extend([gc.get_val("oog_count"), gc.get_val("ig_count")])
                     else:
                         row.extend([None] * 2)
 
-                    s = image_set.get_stat("StructurePreservation")
+                    s = image_set.get_stat(identifier, "StructurePreservation")
                     if s is not None:
                         row.extend([s.get_val()[0], s.get_val()[1]])
                     else:
                         row.extend([None] * 2)
 
-                    ct = image_set.get_stat("ContrastChange")
+                    ct = image_set.get_stat(identifier, "ContrastChange")
                     if ct is not None:
                         row.extend([ct.get_val()[0], ct.get_val()[1]])
                     else:
@@ -545,7 +555,7 @@ class Assessment:
         """
 
         rp = self.reference.get_stat("ReferencePalette")
-        rpe = self.reference.get_stat("PaletteEvaluation")
+        rpe = self.reference.get_stat("PaletteEvaluation", palette=rp)
 
         ref_palettes = []
         
@@ -574,8 +584,8 @@ class Assessment:
         
         for image_set in self.image_sets:
             for key in image_set.images.keys():
-                if image_set.get_stat(key, "PaletteComparison") is None:
-                    p = image_set.get_stat(key, "Palette")
+                p = image_set.get_stat(key, "Palette")
+                if image_set.get_stat(key, "PaletteComparison", palette=p) is None:
                     pc = PaletteComparison(rpe, image_set.get_stat(key, "PaletteEvaluation", palette=p))
                     pc.compute()
                     image_set.save_stat(pc, key)
@@ -608,7 +618,7 @@ class Assessment:
                 if image_set.get_stat(key, "BackgroundComparison") is None:
                     bc = BackgroundComparison(rb, image_set.get_stat(key, "BackgroundEstimation"))
                     bc.compute()
-                    image_set.set_save(bc, key)
+                    image_set.save_stat(bc, key)
 
 
     def gamut_compute(self):
@@ -639,7 +649,7 @@ class Assessment:
                 if image_set.get_stat(key, "GamutComparison") is None:
                     gc = GamutComparison(rg, image_set.get_stat(key, "Gamut"))
                     gc.compute()
-                    image_set.set_save(gc, key)
+                    image_set.save_stat(gc, key)
     
     def structure_compute(self, image_sets_grouped: dict[str, tuple[Subset, list[Subset]]]):
         """Compute the structure preservation assessment.
@@ -655,8 +665,10 @@ class Assessment:
 
             for other_version in other_versions:
                 for key, img in other_version.images.items():
+                    if key not in original_version.images:
+                        continue
                     sp = other_version.get_stat(key, "StructurePreservation")
-                    if sp is None and key in original_version.images:
+                    if sp is None:
                         sp = StructurePreservation(original_version.images[key], img)
                         sp.compute()
                         other_version.save_stat(sp, key)
@@ -675,8 +687,10 @@ class Assessment:
 
             for other_version in other_versions:
                 for key, img in other_version.images.items():
+                    if key not in original_version.images:
+                        continue
                     original_contrast = original_version.get_stat(key, "Contrast")
-                    if original_contrast is None and key in original_version.images:
+                    if original_contrast is None:
                         original_contrast = Contrast(original_version.images[key])
                         original_contrast.compute()
                         original_version.save_stat(original_contrast, key)
@@ -710,7 +724,10 @@ class Assessment:
                 stat = image_set.get_stat(identifier, stat_type)
                 if stat is None:
                     continue
-                value = stat.get_val(plot_type)
+                if plot_type != "dist":
+                    value = stat.get_val(plot_type)
+                else:
+                    value = stat.get_val()
                 entry = (identifier, group, value)
                 if version not in traces:
                     traces[version] = [entry]
@@ -1113,7 +1130,7 @@ class Assessment:
             group = image_set.group
             original_version = image_set.original_version
             if group not in image_sets_grouped:
-                image_sets_grouped[group] = (None, [])
+                image_sets_grouped[group] = [None, []]
             if original_version:
                 image_sets_grouped[group][0] = image_set
             else:
@@ -1121,7 +1138,7 @@ class Assessment:
 
         warning = []
         for group, (original_version, other_versions) in image_sets_grouped.items():
-            if original_version is None and len(other_versions) > 1:
+            if original_version is None and len(other_versions) > 0:
                 warning.append(group)
         if len(warning) > 0:
             print("WARNING: You have one or more groups where a version hasn't been marked as original. When using add_images, one version should have original_version=True.")

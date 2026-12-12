@@ -89,6 +89,19 @@ class GamutArray:
         flags = np.array(flags)
         return flags # (N,) np.ndarray bool
 
+    def load(self, path: str):
+        """Load the bitarray file in as a GamutArray.
+
+        Args:
+            path: Path to a bitarray file.
+        """
+        # Clear the current array
+        self.array = bitarray()
+        with open(path, "rb") as f:
+            self.array.fromfile(f)
+        if len(self.array) != 256 * 256 * 256:
+            raise Exception(f"The bitarray file at {path} does not have 256 * 256 * 256 elements/colors.")
+
 class Gamut:
 
     def __init__(
@@ -151,7 +164,7 @@ class Gamut:
 
         gamut_output_path = os.path.join(output_dir, "gamut.bin")
         with open(gamut_output_path, "wb") as f:
-            self.gamut_array.tofile(f)
+            self.gamut_array.array.tofile(f)
 
     @classmethod
     def load(cls, input_dir: str) -> Gamut:
@@ -171,8 +184,7 @@ class Gamut:
         gamut = cls(None, json_data["identifier"], json_data["tile_size"], json_data["background_method"], json_data["accept_perc"], json_data["max_pixels"])
         
         gamut_input_path = os.path.join(input_dir, "gamut.bin")
-        with open(gamut_input_path, "rb") as f:
-            gamut.gamut_array.fromfile(f)
+        gamut.gamut_array.load(gamut_input_path)
 
         return gamut
 
@@ -267,8 +279,11 @@ class GamutComparison:
             json_data = json.load(file)
 
         gc = cls(json_data["reference"], json_data["query"])
+
+        gc.oog_count = json_data["oog_count"]
+        gc.ig_count = json_data["ig_count"]
         
-        oog_input_path = os.path.join(output_dir, "gamut_oog_colors.npz")
+        oog_input_path = os.path.join(input_dir, "gamut_oog_colors.npz")
         if os.path.exists(oog_input_path):
             with np.load(oog_input_path, allow_pickle=False) as data:
                 gc.oog_colors = data["oog_colors"]
@@ -363,7 +378,7 @@ class ReferenceGamut:
 
         ref_gamut_identifiers = []
         for rg in self.ref_gamuts:
-            ref_gamut_identifiers.append(rg)
+            ref_gamut_identifiers.append(rg.identifier)
 
         json_output_path = os.path.join(output_dir, "reference_gamut.json")
         with open(json_output_path, "w") as file:
@@ -374,7 +389,7 @@ class ReferenceGamut:
 
         gamut_output_path = os.path.join(output_dir, "reference_gamut.bin")
         with open(gamut_output_path, "wb") as f:
-            self.gamut_array.tofile(f)
+            self.gamut_array.array.tofile(f)
 
     @classmethod
     def load(cls, input_dir: str) -> ReferenceGamut:
@@ -394,8 +409,7 @@ class ReferenceGamut:
         gamut = cls(json_data["ref_gamut_identifiers"], identifier=json_data["identifier"])
         
         gamut_input_path = os.path.join(input_dir, "reference_gamut.bin")
-        with open(gamut_input_path, "rb") as f:
-            gamut.gamut_array.fromfile(f)
+        gamut.gamut_array.load(gamut_input_path)
 
         return gamut
 

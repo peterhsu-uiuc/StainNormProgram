@@ -71,8 +71,8 @@ class Contrast:
                 "max_pixels": self.max_pixels,
             }, file)
 
-        contrast_output_path = os.path.join(input_dir, "contrast_vals.npz")
-        np.savez(contrast_output_path, rms_vals=self.rms_vals, tile_locs=self.tile_locs, allow_pickle=False)
+        contrast_output_path = os.path.join(output_dir, "contrast_vals.npz")
+        np.savez(contrast_output_path, rms_vals=np.array(self.rms_vals), tile_locs=self.tile_locs, allow_pickle=True)
 
     @classmethod
     def load(cls, input_dir: str) -> Contrast:
@@ -92,8 +92,8 @@ class Contrast:
         contrast = cls(None, identifier=json_data["identifier"], tile_size=json_data["tile_size"], background_method=json_data["background_method"], accept_perc=json_data["accept_perc"], max_pixels=json_data["max_pixels"])
         
         contrast_input_path = os.path.join(input_dir, "contrast_vals.npz")
-        with np.load(contrast_input_path, allow_pickle=False) as data:
-            contrast.rms_vals, contrast.tile_locs = data["rms_vals"], data["tile_locs"]
+        with np.load(contrast_input_path, allow_pickle=True) as data:
+            contrast.rms_vals, contrast.tile_locs = data["rms_vals"].tolist(), data["tile_locs"]
 
         return contrast
 
@@ -194,8 +194,8 @@ class ContrastChange:
                 "change_std": self.change_std,
             }, file)
 
-        contrast_output_path = os.path.join(input_dir, "contrast_change_vals.npz")
-        np.savez(contrast_output_path, changes=self.changes, allow_pickle=False)
+        contrast_output_path = os.path.join(output_dir, "contrast_change_vals.npz")
+        np.savez(contrast_output_path, changes=np.array(self.changes), allow_pickle=False)
 
     @classmethod
     def load(cls, input_dir: str) -> ContrastChange:

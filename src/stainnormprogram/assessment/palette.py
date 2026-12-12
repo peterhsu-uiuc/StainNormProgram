@@ -248,7 +248,7 @@ class ReferencePalette:
         with open(json_input_path, "r") as file:
             json_data = json.load(file)
 
-        rp = cls(json_data["palette_identifiers"], identifier=json_data["identifiers"], color_count=json_data["color_count"])
+        rp = cls(json_data["palette_identifiers"], identifier=json_data["identifier"], color_count=json_data["color_count"])
         
         rp_input_path = os.path.join(input_dir, "reference_palette.npz")
         with np.load(rp_input_path, allow_pickle=False) as data:
@@ -531,7 +531,7 @@ class PaletteComparison:
         self.reference = reference
         self.method = method
 
-        if len(self.query.palette_Lab) != len(self.reference.palette_Lab):
+        if isinstance(self.query, PaletteEvaluation) and isinstance(self.reference, PaletteEvaluation) and len(self.query.palette_Lab) != len(self.reference.palette_Lab):
             raise Exception("The number of colors are different between the query and reference palettes.")
 
         self.pairwise_score = None
@@ -559,11 +559,12 @@ class PaletteComparison:
             }, file)
 
     @classmethod
-    def load(cls, input_dir: str) -> PaletteComparison:
+    def load(cls, input_dir: str, query: PaletteEvaluation) -> PaletteComparison:
         """Load metric from disk.
 
         Args:
             input_dir: Folder path to load the metric from.
+            query: PaletteEvaluation for the query.
 
         Returns:
             A PaletteComparison.
@@ -573,8 +574,11 @@ class PaletteComparison:
         with open(json_input_path, "r") as file:
             json_data = json.load(file)
 
-        pc = cls(json_data["reference"], json_data["query"])
-        pc.dist = json_data["dist"]
+        pc = cls(json_data["reference"], query)
+        pc.method = json_data["method"]
+        pc.pairwise_score = json_data["pairwise_score"]
+        pc.pink_dE = json_data["pink_dE"]
+        pc.purple_dE = json_data["purple_dE"]
 
         return pc
 

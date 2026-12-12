@@ -445,14 +445,14 @@ class ColorDistribution:
         if samples is not None:
             self.set_edges(samples)
 
-        # Setup histograms
-        hist_dtype = np.float64 if self.equally_weighted else np.uint64
-        self.rgb_hist = np.zeros(self.edges.rgb_bins, dtype=hist_dtype)
-        self.h_hist = np.zeros((self.edges.h_bins,), dtype=hist_dtype)
-        self.s_hist = np.zeros((self.edges.s_bins,), dtype=hist_dtype)
-        self.v_hist = np.zeros((self.edges.v_bins,), dtype=hist_dtype)
-        self.oklab_hist = np.zeros(self.edges.oklab_bins, dtype=hist_dtype)
-        self.uv_hist = np.zeros(self.edges.uv_bins, dtype=hist_dtype)
+            # Setup histograms
+            hist_dtype = np.float64 if self.equally_weighted else np.uint64
+            self.rgb_hist = np.zeros(self.edges.rgb_bins, dtype=hist_dtype)
+            self.h_hist = np.zeros((self.edges.h_bins,), dtype=hist_dtype)
+            self.s_hist = np.zeros((self.edges.s_bins,), dtype=hist_dtype)
+            self.v_hist = np.zeros((self.edges.v_bins,), dtype=hist_dtype)
+            self.oklab_hist = np.zeros(self.edges.oklab_bins, dtype=hist_dtype)
+            self.uv_hist = np.zeros(self.edges.uv_bins, dtype=hist_dtype)
 
     def set_edges(self, samples: ColorSample | list[ColorSample]):
         """Set the edges of this ColorDistribution from one or more ColorSamples.
@@ -502,7 +502,7 @@ class ColorDistribution:
             }, file)
 
         hist_output_path = os.path.join(output_dir, "color_distribution_histograms.npz")
-        np.savez(hist_output_path, rgb_hist=self.rgb_hist, h_hist=self.h_hist, v_hist=self.v_hist, oklab_hist=self.oklab_hist, uv_hist=self.uv_hist, allow_pickle=False)
+        np.savez(hist_output_path, rgb_hist=self.rgb_hist, h_hist=self.h_hist, s_hist=self.s_hist, v_hist=self.v_hist, oklab_hist=self.oklab_hist, uv_hist=self.uv_hist, allow_pickle=False)
 
     @classmethod
     def load(cls, input_dir: str, edges: ColorHistogramEdges | None = None):
@@ -528,7 +528,7 @@ class ColorDistribution:
 
         hist_input_path = os.path.join(input_dir, "color_distribution_histograms.npz")
         with np.load(hist_input_path, allow_pickle=False) as data:
-            cd.rgb_hist, cd.h_hist, cd.s_hist, cd.v_hist, cd.oklab_hist, cd.uv_hist = data["rgb_hist"], data["h_hist"], data["v_hist"], data["oklab_hist"], data["uv_hist"]
+            cd.rgb_hist, cd.h_hist, cd.s_hist, cd.v_hist, cd.oklab_hist, cd.uv_hist = data["rgb_hist"], data["h_hist"], data["s_hist"], data["v_hist"], data["oklab_hist"], data["uv_hist"]
 
         return cd
 
