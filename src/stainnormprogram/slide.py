@@ -774,8 +774,6 @@ class SlideImage:
             The requested Tile.
         """
         tile = self.slide.get_tile(y, x, h, w)
-        if self.adjustment is not None:
-            tile = self.adjustment.apply(tile)
         return tile
 
     def get_tile_using_dict(self, metadata: dict[str, int]) -> Tile:

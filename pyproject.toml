@@ -7,7 +7,7 @@ name = "stainnormprogram"
 dynamic = ["version"]
 description = 'A program that does stain normalization.'
 readme = "README.md"
-requires-python = ">=3.8"
+requires-python = ">=3.14"
 license = "Apache-2.0"
 keywords = []
 authors = [

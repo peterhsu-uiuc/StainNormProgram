@@ -51,7 +51,7 @@ html_theme_options = {
     ],
     "switcher": {
         "json_url": "https://stainnormprogram.readthedocs.io/en/latest/_static/switcher.json",
-        "version_match": "1.0.0",
+        "version_match": "1.0.1",
     },
     "navbar_start": ["navbar-logo", "version-switcher"],
     "logo": {
